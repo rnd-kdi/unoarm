@@ -18,7 +18,7 @@
 #   Mot luc chi co mot lenh di chuyen S2/S3 chay; lenh thu hai goi khi lenh truoc chua xong se bi tu choi.
 #
 # AN TOAN (doc ky truoc khi chay that):
-#  1. khoi_tao(dry_run=True) (mac dinh): chi tinh toan va in log, KHONG gui lenh nao toi servo.
+#  1. khoi_tao(dry_run=True) (mac dinh): chi tinh toan, KHONG gui lenh nao toi servo.
 #  2. Servo cua board ORC khong doc nguoc duoc goc. Code tu nho S2_now, S3_now.
 #     Phai DAT TAY robot dung tu the bat dau (S2, S3) = (10, 10) truoc khi cap nguon servo,
 #     roi moi goi khoi_tao(dry_run=False) (ham nay gui tu the bat dau de servo giu o do).
@@ -92,8 +92,9 @@ S3_BAT_DAU = 10
 # CAI DAT (co the doi tu main)
 # ---------------------------------------------------------------------------------------------
 DRY_RUN = True          # True: khong gui lenh servo (dat boi khoi_tao)
-LOG = True              # in log
-LOG_TUNG_BUOC = False   # in tung buoc 1 do khi di chuyen
+IN_GON = False          # MAC DINH TAT: khong in gi khi dieu khien. Dat True de sau moi lenh di chuyen in 1 dong gon, vi du  S1/S2/S3: 90/40/43 | Hợp lệ
+TXT_HOP_LE = 'Hợp lệ'
+TXT_KHONG_HOP_LE = 'Không hợp lệ'
 DELAY_MS = 30           # ms moi buoc 1 do (30 ms ~ 33 do/giay)
 TOI_DA_MOI_LAN = None   # do toi da cho moi lan di chuyen (None = khong gioi han)
 H_TOI_THIEU = None      # cm, dau hut khong duoc thap hon muc nay doc duong di (None = khong kiem)
@@ -124,9 +125,10 @@ _da_khoi_tao = False    # khoi_tao() da chay xong (goi tay hoac tu dong o lan di
 # ---------------------------------------------------------------------------------------------
 # HAM PHU
 # ---------------------------------------------------------------------------------------------
-def _log(*args):
-    if LOG:
-        print(*args)
+def _in_gon(hop_le):
+    # 1 dong gon: goc S1/S2/S3 HIEN TAI cua canh tay va lenh vua roi (di chuyen) hop le hay khong; lenh khong hop le thi canh tay giu nguyen goc
+    if IN_GON:
+        print('S1/S2/S3: %d/%d/%d | %s' % (S1_now, S2_now, S3_now, TXT_HOP_LE if hop_le else TXT_KHONG_HOP_LE))
 
 
 async def _asleep_ms(ms):
@@ -240,13 +242,7 @@ def ly_do_khong_hop_le(S2, S3):
 
 
 def kiem_tra_tinh_hop_le(check_S2, check_S3):
-    loi = ly_do_khong_hop_le(check_S2, check_S3)
-    hop_le = len(loi) == 0
-    if hop_le:
-        _log('Kiem tra hop le (S2 = %s, S3 = %s): True' % (check_S2, check_S3))
-    else:
-        _log('Kiem tra hop le (S2 = %s, S3 = %s): False <- %s' % (check_S2, check_S3, '; '.join(loi)))
-    return hop_le
+    return len(ly_do_khong_hop_le(check_S2, check_S3)) == 0
 
 
 # ---------------------------------------------------------------------------------------------
@@ -306,21 +302,10 @@ def _lap_duong_di(ts2, ts3):
 
 
 def kiem_tra_duong_di(to_S2, to_S3):
-    """Chi kiem tra va in log duong di toi (to_S2, to_S3), KHONG di chuyen. Tra ve True neu di duoc."""
+    """Chi kiem tra duong di toi (to_S2, to_S3), KHONG di chuyen, khong in gi. Tra ve True neu di duoc."""
     ts2 = int(round(to_S2))
     ts3 = int(round(to_S3))
-    ok, path, h_min, msg = _lap_duong_di(ts2, ts3)
-    _log('Duong di (%d, %d) -> (%d, %d): %s' % (S2_now, S3_now, ts2, ts3, 'DI DUOC' if ok else 'KHONG DI'))
-    if not ok:
-        _log('  ly do: ' + msg)
-        return False
-    if path:
-        r2, h2 = tinh_vi_tri(ts2, ts3)
-        _log('  %d buoc 1 do, ~%d ms, h thap nhat doc duong = %.2f cm, dich r = %.2f, h = %.2f'
-             % (len(path), len(path) * DELAY_MS, h_min, r2, h2))
-    else:
-        _log('  ' + msg)
-    return True
+    return _lap_duong_di(ts2, ts3)[0]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -332,7 +317,6 @@ def dung_lai():
     global _yeu_cau_dung, _dau_hut_bat
     if _dang_chay or _dang_chay_S1:
         _yeu_cau_dung = True
-        print('dung_lai: dung lenh dang chay')
     if _md is not None and not DRY_RUN:
         try:
             # luon tat M1 (hanh vi cu) va moi cong da dung lam dau hut (M1..M4)
@@ -379,22 +363,19 @@ async def go_to_S2_S3(to_S2, to_S3, delay_ms=None):
         delay_ms = DELAY_MS
     if not await _dam_bao_khoi_tao():
         return False
-    _log('di den goc: %s , %s' % (to_S2, to_S3))
     if not _san_sang():
         return False
     if _dang_chay:
-        print('dang di chuyen, bo qua lenh moi')
         return False
     ts2 = int(round(to_S2))
     ts3 = int(round(to_S3))
     ok, path, h_min, msg = _lap_duong_di(ts2, ts3)
     if not ok:
-        print('khong hop le: ' + msg)
+        _in_gon(False)
         return False
     if not path:
-        _log(msg)
+        _in_gon(True)
         return True
-    _log('%s: %d buoc, h thap nhat = %.2f cm' % ('[DRY-RUN] mo phong' if DRY_RUN else 'gui lenh servo', len(path), h_min))
     _dang_chay = True
     da_dung = False
     try:
@@ -407,8 +388,6 @@ async def go_to_S2_S3(to_S2, to_S3, delay_ms=None):
                 servo3.angle(b)
             S2_now = a              # cap nhat ngay sau khi gui, de neu lenh bi huy giua duong thi S2_now, S3_now van dung
             S3_now = b
-            if LOG_TUNG_BUOC:
-                print('  S2 = %d, S3 = %d' % (a, b))
             if not DRY_RUN:
                 await _asleep_ms(delay_ms)
     finally:
@@ -416,30 +395,20 @@ async def go_to_S2_S3(to_S2, to_S3, delay_ms=None):
         _het_yeu_cau_dung()
         _cap_nhat_vi_tri()
     if da_dung:
-        print('da dung giua duong tai S2 = %d, S3 = %d (r = %.2f, h = %.2f)' % (S2_now, S3_now, r_now, h_now))
+        _in_gon(True)       # lenh hop le nhung bi dung giua duong: in goc hien tai
         return False
-    _log('S2 va S3 moi duoc cap nhat: %d , %d  (r = %.2f, h = %.2f)' % (S2_now, S3_now, r_now, h_now))
+    _in_gon(True)
     return True
 
 
 async def go_to_r_h(r, h, delay_ms=None):
     if not await _dam_bao_khoi_tao():
         return False
-    _log('-----------------')
-    _log('di den vi tri: r = %s , h = %s' % (r, h))
     k = tinh_goc(r, h)
     if not k['ok']:
-        print('khong hop le: ' + k['ly_do'])
+        _in_gon(False)
         return False
-    _log('y1 = %.3f, z1 = %.3f, d6 = %.3f' % (k['y1'], k['z1'], k['d6']))
-    _log('phi1 = %.3f, phi2 = %.3f, phi3 = %.3f, phi4 = %.3f' % (k['phi1'], k['phi2'], k['phi3'], k['phi4']))
-    _log('to_S2 = %.3f, to_S3 = %.3f' % (k['S2'], k['S3']))
-    ok = await go_to_S2_S3(k['S2'], k['S3'], delay_ms)
-    if ok:
-        _log('vi tri that (theo goc da lam tron): r = %.2f, h = %.2f; sai lech so voi muc tieu: dr = %.2f, dh = %.2f'
-             % (r_now, h_now, r_now - r, h_now - h))
-        _log('r_now = %.2f , h_now = %.2f' % (r_now, h_now))
-    return ok
+    return await go_to_S2_S3(k['S2'], k['S3'], delay_ms)
 
 
 async def quay_ve_goc(goc_S1, delay_ms=None):
@@ -452,25 +421,22 @@ async def quay_ve_goc(goc_S1, delay_ms=None):
     if not _san_sang():
         return False
     if _dang_chay_S1:
-        print('S1 dang quay, bo qua lenh moi')
         return False
     try:
         g = int(round(goc_S1))
     except (TypeError, ValueError):
-        print('khong hop le: goc S1 khong phai so:', goc_S1)
+        _in_gon(False)
         return False
     if g < S1_MIN:
-        _log('S1 = %d nho hon %d, gioi han ve %d' % (g, S1_MIN, S1_MIN))
         g = S1_MIN
     elif g > S1_MAX:
-        _log('S1 = %d lon hon %d, gioi han ve %d' % (g, S1_MAX, S1_MAX))
         g = S1_MAX
     if S1_now == g:
-        _log('S1 da o goc %d' % g)
+        _in_gon(True)
         return True
     n = abs(g - S1_now)
     if TOI_DA_MOI_LAN is not None and n > TOI_DA_MOI_LAN:
-        print('khong hop le: buoc quay S1 %d do vuot gioi han moi lan %s do' % (n, TOI_DA_MOI_LAN))
+        _in_gon(False)
         return False
     step = 1 if g > S1_now else -1
     _dang_chay_S1 = True
@@ -488,9 +454,9 @@ async def quay_ve_goc(goc_S1, delay_ms=None):
         _dang_chay_S1 = False
         _het_yeu_cau_dung()
     if da_dung:
-        print('da dung giua duong, S1 = %d' % S1_now)
+        _in_gon(True)       # lenh hop le nhung bi dung giua duong: in goc hien tai
         return False
-    _log('S1 = %d' % S1_now)
+    _in_gon(True)
     return True
 
 
@@ -528,7 +494,6 @@ def khoi_tao_dau_hut(cong=None):
         _dieu_khien_dau_hut_core(False, 0, cu)
     _cong_dau_hut_chon = so
     _dau_hut_da_dung |= mask        # dung_lai() se tat ca cong nay
-    _log('Dau hut: dung cong M%d' % so)
     return True
 
 
@@ -541,7 +506,6 @@ def _dieu_khien_dau_hut_core(bat, toc_do=100, cong=None):
     else:
         _dau_hut_bat &= ~mask
     if DRY_RUN:
-        print('[DRY-RUN] Dau hut (M%d): %s (toc do %d%%)' % (so, 'BAT' if bat else 'TAT', toc_do if bat else 0))
         return True
     if _md is not None:
         try:
@@ -552,7 +516,6 @@ def _dieu_khien_dau_hut_core(bat, toc_do=100, cong=None):
         except Exception as e:
             print('Loi dieu khien dau hut M%d:' % so, e)
             return False
-    _log('Dau hut (M%d): %s' % (so, 'BAT' if bat else 'TAT'))
     return True
 
 
@@ -636,7 +599,6 @@ def khoi_tao(dry_run=True, S2_ban_dau=S2_BAT_DAU, S3_ban_dau=S3_BAT_DAU):
     S3_now = S3_ban_dau
     _cap_nhat_vi_tri()
     if dry_run:
-        print('[DRY-RUN] khong gui lenh servo. Tu the gia lap: S2 = %s, S3 = %s' % (S2_now, S3_now))
         _da_khoi_tao = True
         return True
     if _md is None:
@@ -653,7 +615,6 @@ def khoi_tao(dry_run=True, S2_ban_dau=S2_BAT_DAU, S3_ban_dau=S3_BAT_DAU):
         servo1.angle(S1_now)
     except Exception as e:
         print('Canh bao: khong khoi tao duoc S1:', e)
-    print('da noi phan cung. Gui tu the bat dau S1 = %s, S2 = %s, S3 = %s' % (S1_now, S2_now, S3_now))
     _da_khoi_tao = True
     return True
 
@@ -680,7 +641,7 @@ def dat_toc_do_phan_tram(phan_tram):
 
 def co_the_toi(r, h):
     """True neu tu vi tri hien tai co the DI NGAY toi (r, h): voi toi duoc, goc lam tron nam trong hinh thang,
-    duong di hop le (gom ca gioi han moi lan va do cao toi thieu). Khong in log, khong di chuyen."""
+    duong di hop le (gom ca gioi han moi lan va do cao toi thieu). Khong in gi, khong di chuyen."""
     k = tinh_goc(r, h)
     if not k['ok']:
         return False
