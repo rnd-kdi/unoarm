@@ -52,7 +52,12 @@
       </value>
     </block>
 
-    <!-- Điều khiển đầu hút (M1) -->
+    <!-- Khởi tạo đầu hút: chọn cổng M1..M4 -->
+    <block type="unoarm_sucker_init">
+      <field name="PORT">1</field>
+    </block>
+
+    <!-- Đầu hút bật/tắt (ở cổng đã chọn) -->
     <block type="unoarm_control_sucker">
       <field name="ACTION">1</field>
     </block>
@@ -72,7 +77,7 @@
 
     <!-- Tay cầm độc lập (không cần robot): dùng chung được với extension ROBOTICS -->
     <sep gap="30"></sep>
-    <label text="Tay cầm" web-class="blockLabelStyle"></label>
+    <label text="{{UNOARM_CAT_GAMEPAD}}" web-class="blockLabelStyle"></label>
     <block type="unoarm_pad_init"></block>
     <block type="unoarm_pad_button"></block>
     <block type="unoarm_pad_stick"></block>

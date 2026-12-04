@@ -1,19 +1,28 @@
 // UNOARM v3 (ORC CONTROL HUB): giu nguyen 8 khoi va noi dung chu cua ban xbot (kdi_xbot_extension_arm).
+// Hai ngon ngu day du (2026-12-04): languages/vi.js va languages/en.js. Ban tieng Viet giu chu cua xbot, tru khoi Set dimensions
+// ("Tao kich thuoc") va 3 tooltip tieng Anh cua xbot (set_dimensions, check_valid, go_to_s2_s3) da dich sang tieng Viet.
 // Khac ban xbot o phan sinh code: ham di chuyen cua kdi_unoarm.py la async nen sinh `await`,
 // va moi khoi dang ky kdi_unoarm.dung_lai() vao ham deinit() cua Hub (chay khi chuong trinh bi dung).
 // Khong co khoi khoi tao va khong co nut BOOT (giong ban xbot): lan di chuyen dau tien thu vien tu noi servo roi di.
 var ARM_COLOR = "#3d64bf";
+
+// Chữ trên khối nằm trong languages/vi.js và languages/en.js (Blockly.Msg.UNOARM_*); Hub nạp tệp theo ngôn ngữ giao diện.
+// Chỉ được gọi bên trong init của khối (lúc tạo khối), không gọi lúc nạp tệp. Thiếu khóa thì hiện chính tên khóa chứ không hiện "undefined".
+function unoarmMsg(key) {
+  var v = Blockly.Msg[key];
+  return (v === undefined || v === null) ? key : v;
+}
 
 function unoarmUse() {
   Blockly.Python.definitions_['import_kdi_unoarm'] = 'import kdi_unoarm';
   Blockly.Python.definitions_['deinit_kdi_unoarm'] = 'kdi_unoarm.dung_lai()';
 }
 
-// Định nghĩa block: Set dimensions
+// Định nghĩa block: Tạo kích thước (set dimensions)
 Blockly.Blocks['unoarm_set_dimensions'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Set dimensions");
+        .appendField(unoarmMsg('UNOARM_SET_DIMENSIONS'));
     this.appendValueInput("D1")
         .setCheck("Number")
         .appendField("d1");
@@ -32,7 +41,7 @@ Blockly.Blocks['unoarm_set_dimensions'] = {
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Set the five dimension parameters d1 to d5");
+    this.setTooltip(unoarmMsg('UNOARM_SET_DIMENSIONS_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -47,7 +56,7 @@ Blockly.Blocks['unoarm_check_valid'] = {
     //     .setCheck("Number")
     //     .appendField("S3");
     this.appendDummyInput()
-        .appendField("Kiểm tra tính hợp lệ của góc S2:");
+        .appendField(unoarmMsg('UNOARM_CHECK_VALID'));
     this.appendValueInput("S2")
         .setCheck("Number");
     this.appendDummyInput()
@@ -58,7 +67,7 @@ Blockly.Blocks['unoarm_check_valid'] = {
     // Quan trọng: khai báo là output block và kiểu Boolean
     this.setOutput(true, "Boolean");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Returns true if the (S2, S3) angles are within valid range");
+    this.setTooltip(unoarmMsg('UNOARM_CHECK_VALID_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -87,7 +96,7 @@ Blockly.Python['unoarm_check_valid'] = function(block) {
 Blockly.Blocks['unoarm_go_to_s2_s3'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Đi đến góc S2:");
+        .appendField(unoarmMsg('UNOARM_GO_TO_S2_S3'));
     this.appendValueInput("TO_S2")
         .setCheck("Number");
     this.appendDummyInput()
@@ -98,7 +107,7 @@ Blockly.Blocks['unoarm_go_to_s2_s3'] = {
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Move the arm to the specified S2 and S3 angles");
+    this.setTooltip(unoarmMsg('UNOARM_GO_TO_S2_S3_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -116,7 +125,7 @@ Blockly.Python['unoarm_go_to_s2_s3'] = function(block) {
 Blockly.Blocks['unoarm_go_to_r_h'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Di chuyển đến r:");
+        .appendField(unoarmMsg('UNOARM_GO_TO_R_H'));
     this.appendValueInput("R")
         .setCheck("Number");
     this.appendDummyInput()
@@ -127,7 +136,7 @@ Blockly.Blocks['unoarm_go_to_r_h'] = {
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Di chuyển UnoArm đến toạ độ (r, h)");
+    this.setTooltip(unoarmMsg('UNOARM_GO_TO_R_H_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -145,10 +154,10 @@ Blockly.Python['unoarm_go_to_r_h'] = function(block) {
 Blockly.Blocks['unoarm_get_r_now'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Giá trị r hiện tại");
+        .appendField(unoarmMsg('UNOARM_GET_R_NOW'));
     this.setOutput(true, "Number");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Trả về giá trị r_now hiện tại");
+    this.setTooltip(unoarmMsg('UNOARM_GET_R_NOW_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -161,10 +170,10 @@ Blockly.Python['unoarm_get_r_now'] = function(block) {
 Blockly.Blocks['unoarm_get_h_now'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Giá trị h hiện tại");
+        .appendField(unoarmMsg('UNOARM_GET_H_NOW'));
     this.setOutput(true, "Number");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Trả về giá trị h_now hiện tại");
+    this.setTooltip(unoarmMsg('UNOARM_GET_H_NOW_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -177,10 +186,10 @@ Blockly.Python['unoarm_get_h_now'] = function(block) {
 Blockly.Blocks['unoarm_get_S2'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Giá trị S2 hiện tại");
+        .appendField(unoarmMsg('UNOARM_GET_S2'));
     this.setOutput(true, "Number");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Trả về giá trị S2 hiện tại");
+    this.setTooltip(unoarmMsg('UNOARM_GET_S2_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -193,10 +202,10 @@ Blockly.Python['unoarm_get_S2'] = function(block) {
 Blockly.Blocks['unoarm_get_S3'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Giá trị S3 hiện tại");
+        .appendField(unoarmMsg('UNOARM_GET_S3'));
     this.setOutput(true, "Number");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Trả về giá trị S3 hiện tại");
+    this.setTooltip(unoarmMsg('UNOARM_GET_S3_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -211,12 +220,12 @@ Blockly.Blocks['unoarm_rotate_s1'] = {
   init: function() {
     this.appendValueInput("ANGLE")
         .setCheck("Number")
-        .appendField("Xoay đế S1 đến góc:");
+        .appendField(unoarmMsg('UNOARM_ROTATE_S1'));
     this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Xoay đế S1 từ 0 đến 180 độ (90 là chính giữa)");
+    this.setTooltip(unoarmMsg('UNOARM_ROTATE_S1_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -226,20 +235,46 @@ Blockly.Python['unoarm_rotate_s1'] = function(block) {
   return 'await kdi_unoarm.quay_ve_goc(' + a + ')\n';
 };
 
-// --- Block: Điều khiển đầu hút (M1) ---
+// --- Block: Khởi tạo đầu hút (chọn cổng M1..M4) ---
+Blockly.Blocks['unoarm_sucker_init'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField(unoarmMsg('UNOARM_SUCKER_INIT'))
+        .appendField(new Blockly.FieldDropdown([
+          ["M1", "1"],
+          ["M2", "2"],
+          ["M3", "3"],
+          ["M4", "4"]
+        ]), "PORT");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setColour(ARM_COLOR);
+    this.setTooltip(unoarmMsg('UNOARM_SUCKER_INIT_TOOLTIP'));
+    this.setHelpUrl("");
+  }
+};
+Blockly.Python['unoarm_sucker_init'] = function(block) {
+  unoarmUse();
+  var port = String(block.getFieldValue('PORT') || '1');   // giá trị lạ về M1
+  if (!/^[1-4]$/.test(port)) port = '1';
+  return 'kdi_unoarm.khoi_tao_dau_hut(cong=' + port + ')\n';
+};
+
+// --- Block: Đầu hút bật/tắt (ở cổng đã chọn bằng khối Khởi tạo đầu hút, mặc định M1) ---
 Blockly.Blocks['unoarm_control_sucker'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Đầu hút (M1):")
+        .appendField(unoarmMsg('UNOARM_CONTROL_SUCKER'))
         .appendField(new Blockly.FieldDropdown([
-          ["bật (hút)", "1"],
-          ["tắt (thả)", "0"]
+          [unoarmMsg('UNOARM_SUCKER_ON'), "1"],
+          [unoarmMsg('UNOARM_SUCKER_OFF'), "0"]
         ]), "ACTION");
     this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Bật hoặc tắt đầu hút chân không cắm tại cổng động cơ M1");
+    this.setTooltip(unoarmMsg('UNOARM_CONTROL_SUCKER_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -254,12 +289,12 @@ Blockly.Blocks['unoarm_set_speed'] = {
   init: function() {
     this.appendValueInput("SPEED")
         .setCheck("Number")
-        .appendField("Đặt tốc độ cánh tay (%)");
+        .appendField(unoarmMsg('UNOARM_SET_SPEED'));
     this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Tốc độ từ 1 đến 100 %");
+    this.setTooltip(unoarmMsg('UNOARM_SET_SPEED_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -272,11 +307,11 @@ Blockly.Python['unoarm_set_speed'] = function(block) {
 // --- Block: Về vị trí đầu ---
 Blockly.Blocks['unoarm_go_home'] = {
   init: function() {
-    this.appendDummyInput().appendField("Về vị trí đầu (S2 = 10, S3 = 10)");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_GO_HOME'));
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Đưa cánh tay về tư thế bắt đầu an toàn");
+    this.setTooltip(unoarmMsg('UNOARM_GO_HOME_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -288,11 +323,11 @@ Blockly.Python['unoarm_go_home'] = function(block) {
 // --- Block: Dừng lệnh đang chạy ---
 Blockly.Blocks['unoarm_stop'] = {
   init: function() {
-    this.appendDummyInput().appendField("Dừng cánh tay ngay");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_STOP'));
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Dừng ngay lệnh di chuyển đang chạy");
+    this.setTooltip(unoarmMsg('UNOARM_STOP_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -305,15 +340,15 @@ Blockly.Python['unoarm_stop'] = function(block) {
 // --- Block: Giới hạn an toàn (0 = không giới hạn) ---
 Blockly.Blocks['unoarm_set_limits'] = {
   init: function() {
-    this.appendDummyInput().appendField("Giới hạn an toàn: tối đa mỗi lần (độ)");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_SET_LIMITS'));
     this.appendValueInput("MAXSTEP").setCheck("Number");
-    this.appendDummyInput().appendField("h tối thiểu (cm)");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_SET_LIMITS_HMIN'));
     this.appendValueInput("HMIN").setCheck("Number");
     this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(ARM_COLOR);
-    this.setTooltip("Nhập 0 để bỏ giới hạn tương ứng");
+    this.setTooltip(unoarmMsg('UNOARM_SET_LIMITS_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -327,14 +362,14 @@ Blockly.Python['unoarm_set_limits'] = function(block) {
 // --- Block: Có thể tới (r, h)? (Boolean) ---
 Blockly.Blocks['unoarm_can_reach'] = {
   init: function() {
-    this.appendDummyInput().appendField("Có thể tới r:");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_CAN_REACH'));
     this.appendValueInput("R").setCheck("Number");
     this.appendDummyInput().appendField("h:");
     this.appendValueInput("H").setCheck("Number");
     this.setInputsInline(true);
     this.setOutput(true, "Boolean");
     this.setColour(ARM_COLOR);
-    this.setTooltip("True nếu từ vị trí hiện tại đi thẳng tới được (r, h)");
+    this.setTooltip(unoarmMsg('UNOARM_CAN_REACH_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -348,10 +383,10 @@ Blockly.Python['unoarm_can_reach'] = function(block) {
 // --- Block: Giá trị S1 hiện tại ---
 Blockly.Blocks['unoarm_get_S1'] = {
   init: function() {
-    this.appendDummyInput().appendField("Giá trị S1 hiện tại");
+    this.appendDummyInput().appendField(unoarmMsg('UNOARM_GET_S1'));
     this.setOutput(true, "Number");
     this.setColour(ARM_COLOR);
-    this.setTooltip("Trả về góc S1 (xoay đế) hiện tại");
+    this.setTooltip(unoarmMsg('UNOARM_GET_S1_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -396,36 +431,38 @@ function unoarmPadWorkspaceBlocks(block, types) {
   return found;
 }
 
-var PAD_BUTTONS = [
-  ["▲ Lên", "BTN_UP"],
-  ["▼ Xuống", "BTN_DOWN"],
-  ["◀ Trái", "BTN_LEFT"],
-  ["▶ Phải", "BTN_RIGHT"],
-  ["□ Vuông", "BTN_SQUARE"],
-  ["○ Tròn", "BTN_CIRCLE"],
-  ["✕ Chéo", "BTN_CROSS"],
-  ["△ Tam giác", "BTN_TRIANGLE"],
-  ["L1", "BTN_L1"],
-  ["R1", "BTN_R1"],
-  ["L2", "BTN_L2"],
-  ["R2", "BTN_R2"],
-  ["SHARE", "BTN_M1"],
-  ["OPTIONS", "BTN_M2"],
-  ["PS", "BTN_PS"],
-  ["Nhấn cần trái", "BTN_THUMBL"],
-  ["Nhấn cần phải", "BTN_THUMBR"]
-];
+function unoarmPadButtons() {
+  return [
+    [unoarmMsg('UNOARM_PAD_BTN_UP'), "BTN_UP"],
+    [unoarmMsg('UNOARM_PAD_BTN_DOWN'), "BTN_DOWN"],
+    [unoarmMsg('UNOARM_PAD_BTN_LEFT'), "BTN_LEFT"],
+    [unoarmMsg('UNOARM_PAD_BTN_RIGHT'), "BTN_RIGHT"],
+    [unoarmMsg('UNOARM_PAD_BTN_SQUARE'), "BTN_SQUARE"],
+    [unoarmMsg('UNOARM_PAD_BTN_CIRCLE'), "BTN_CIRCLE"],
+    [unoarmMsg('UNOARM_PAD_BTN_CROSS'), "BTN_CROSS"],
+    [unoarmMsg('UNOARM_PAD_BTN_TRIANGLE'), "BTN_TRIANGLE"],
+    ["L1", "BTN_L1"],
+    ["R1", "BTN_R1"],
+    ["L2", "BTN_L2"],
+    ["R2", "BTN_R2"],
+    ["SHARE", "BTN_M1"],
+    ["OPTIONS", "BTN_M2"],
+    ["PS", "BTN_PS"],
+    [unoarmMsg('UNOARM_PAD_BTN_THUMBL'), "BTN_THUMBL"],
+    [unoarmMsg('UNOARM_PAD_BTN_THUMBR'), "BTN_THUMBR"]
+  ];
+}
 
 // --- Block: Bật tay cầm ---
 Blockly.Blocks['unoarm_pad_init'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Bật tay cầm (app OhStem / tay cầm PS4)");
+        .appendField(unoarmMsg('UNOARM_PAD_INIT'));
     this.setInputsInline(true);
     this.setPreviousStatement(true);
     this.setNextStatement(true);
     this.setColour(PAD_COLOR);
-    this.setTooltip("Bật nhận lệnh từ tay cầm (app OhStem qua Bluetooth hoặc tay cầm PS4). Đặt một lần ở đầu chương trình. Không cần robot.");
+    this.setTooltip(unoarmMsg('UNOARM_PAD_INIT_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -443,13 +480,13 @@ Blockly.Python['unoarm_pad_init'] = function(block) {
 Blockly.Blocks['unoarm_pad_button'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Nút")
-        .appendField(new Blockly.FieldDropdown(PAD_BUTTONS), "BUTTON")
-        .appendField("trên tay cầm đang được nhấn");
+        .appendField(unoarmMsg('UNOARM_PAD_BUTTON_BEFORE'))
+        .appendField(new Blockly.FieldDropdown(unoarmPadButtons()), "BUTTON")
+        .appendField(unoarmMsg('UNOARM_PAD_BUTTON_AFTER'));
     this.setInputsInline(true);
     this.setOutput(true, "Boolean");
     this.setColour(PAD_COLOR);
-    this.setTooltip("Đúng khi nút đang được nhấn giữ. Cần có khối Bật tay cầm ở đầu chương trình.");
+    this.setTooltip(unoarmMsg('UNOARM_PAD_BUTTON_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -463,21 +500,21 @@ Blockly.Python['unoarm_pad_button'] = function(block) {
 Blockly.Blocks['unoarm_pad_stick'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Đọc joystick")
+        .appendField(unoarmMsg('UNOARM_PAD_STICK'))
         .appendField(new Blockly.FieldDropdown([
-          ["trái", "AL"],
-          ["phải", "AR"]
+          [unoarmMsg('UNOARM_PAD_STICK_LEFT'), "AL"],
+          [unoarmMsg('UNOARM_PAD_STICK_RIGHT'), "AR"]
         ]), "STICK")
         .appendField(new Blockly.FieldDropdown([
           ["X", "X"],
           ["Y", "Y"],
-          ["góc quay", "_DIR"],
-          ["khoảng cách kéo", "_DISTANCE"]
+          [unoarmMsg('UNOARM_PAD_STICK_DIR'), "_DIR"],
+          [unoarmMsg('UNOARM_PAD_STICK_DISTANCE'), "_DISTANCE"]
         ]), "DATA");
     this.setInputsInline(true);
     this.setOutput(true, "Number");
     this.setColour(PAD_COLOR);
-    this.setTooltip("Đọc joystick: X, Y từ -100 đến 100 (về giữa là 0); khoảng cách kéo từ 0 đến 100; góc quay là mã hướng 0 đến 7 (0 lên, 1 lên-phải, 2 phải, 3 xuống-phải, 4 xuống, 5 xuống-trái, 6 trái, 7 lên-trái), -1 khi không có hướng.");
+    this.setTooltip(unoarmMsg('UNOARM_PAD_STICK_TOOLTIP'));
     this.setHelpUrl("");
   }
 };
@@ -492,11 +529,11 @@ Blockly.Python['unoarm_pad_stick'] = function(block) {
 Blockly.Blocks['unoarm_pad_connected'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Tay cầm đã kết nối");
+        .appendField(unoarmMsg('UNOARM_PAD_CONNECTED'));
     this.setInputsInline(true);
     this.setOutput(true, "Boolean");
     this.setColour(PAD_COLOR);
-    this.setTooltip("Đúng khi app OhStem đang kết nối Bluetooth hoặc tay cầm PS4 đang kết nối.");
+    this.setTooltip(unoarmMsg('UNOARM_PAD_CONNECTED_TOOLTIP'));
     this.setHelpUrl("");
   }
 };

@@ -55,7 +55,9 @@ try:
 except ImportError:
     PORT_S1, PORT_S2, PORT_S3 = 0, 1, 2
 PORT_M1 = 1     # bitmask cong dong co M1 cua Motor Driver V2 (co dinh, khong phu thuoc constants.py)
-DAU_HUT_DAO_CHIEU = True    # dong co hut cam o M1 chay dung chieu khi dao chieu (giong khoi OhStem tick "dao chieu quay")
+PORT_DONG_CO = (1, 2, 4, 8)  # bitmask cua M1, M2, M3, M4 (cong dau hut so 1..4 -> PORT_DONG_CO[cong - 1])
+CONG_DAU_HUT_MAC_DINH = 1   # cong dau hut khi chua goi khoi_tao_dau_hut() (1..4 = M1..M4)
+DAU_HUT_DAO_CHIEU = True    # dong co hut cam o cong da chon chay dung chieu khi dao chieu (giong khoi OhStem tick "dao chieu quay")
 
 # ---------------------------------------------------------------------------------------------
 # KICH THUOC (cm)
@@ -112,7 +114,9 @@ servo2 = None
 servo3 = None
 _dang_chay = False      # dang di chuyen S2/S3
 _dang_chay_S1 = False   # dang quay S1
-_trang_thai_dau_hut = False # trang thai bat/tat cua dau hut M1
+_cong_dau_hut_chon = CONG_DAU_HUT_MAC_DINH   # cong dau hut dang chon (1..4), doi bang khoi_tao_dau_hut(cong)
+_dau_hut_bat = 0        # bitmask cac cong dong co dang BAT lam dau hut (bit 0 = M1 ... bit 3 = M4)
+_dau_hut_da_dung = 0    # bitmask cac cong da tung dung lam dau hut: dung_lai() tat het cac cong nay
 _yeu_cau_dung = False   # dung_lai() dat True de cac vong di chuyen dang chay thoat ngay
 _da_khoi_tao = False    # khoi_tao() da chay xong (goi tay hoac tu dong o lan di chuyen dau tien)
 
@@ -325,16 +329,17 @@ def kiem_tra_duong_di(to_S2, to_S3):
 def dung_lai():
     """Dung NGAY lenh di chuyen dang chay (servo giu o goc da gui toi buoc cuoi). Khong lam gi neu dang dung yen.
     Dung cho khoi 'dung lai' va cho hook yolo_uno.deinit khi chuong trinh bi dung."""
-    global _yeu_cau_dung, _trang_thai_dau_hut
+    global _yeu_cau_dung, _dau_hut_bat
     if _dang_chay or _dang_chay_S1:
         _yeu_cau_dung = True
         print('dung_lai: dung lenh dang chay')
     if _md is not None and not DRY_RUN:
         try:
-            _md.stop(PORT_M1)
+            # luon tat M1 (hanh vi cu) va moi cong da dung lam dau hut (M1..M4)
+            _md.stop(PORT_M1 | _dau_hut_da_dung)
         except Exception:
             pass
-    _trang_thai_dau_hut = False
+    _dau_hut_bat = 0
 
 
 def _het_yeu_cau_dung():
@@ -495,59 +500,98 @@ async def ve_vi_tri_dau():
 
 
 # ---------------------------------------------------------------------------------------------
-# DAU HUT CHAN KHONG (CONG DONG CO M1)
+# DAU HUT CHAN KHONG (CONG DONG CO M1..M4, mac dinh M1)
+#   khoi_tao_dau_hut(cong)         chon cong cua dau hut (khong bat gi); khong goi thi dung M1
+#   dieu_khien_dau_hut(bat)        bat/tat dau hut o cong da chon (hoac truyen cong=... de chon cong cho rieng lenh do)
 # ---------------------------------------------------------------------------------------------
-def _dieu_khien_dau_hut_core(bat, toc_do=100):
-    global _trang_thai_dau_hut
-    _trang_thai_dau_hut = bool(bat)
+def _cong_dau_hut(cong):
+    """Cong dau hut so 1..4 (M1..M4) -> (so cong, bitmask cua Motor Driver V2). Sai thi bao ValueError, KHONG gui lenh nao."""
+    if cong is None:
+        cong = _cong_dau_hut_chon
+    try:
+        so = int(cong)
+    except (TypeError, ValueError):
+        so = 0
+    if not 1 <= so <= 4:
+        raise ValueError('cong dau hut phai la 1..4 (M1..M4), nhan duoc: ' + str(cong))
+    return so, PORT_DONG_CO[so - 1]
+
+
+def khoi_tao_dau_hut(cong=None):
+    """Chon cong dong co (1..4 = M1..M4) ma dau hut cam vao; cac lenh bat/tat sau do dung cong nay.
+    Khong goi ham nay thi dau hut o M1. Khong bat dong co nao. Doi sang cong khac khi dau hut cu dang bat: tat cong cu truoc.
+    cong khong hop le (khong phai 1..4): bao ValueError, giu nguyen cong cu, khong gui lenh nao."""
+    global _cong_dau_hut_chon, _dau_hut_da_dung
+    so, mask = _cong_dau_hut(CONG_DAU_HUT_MAC_DINH if cong is None else cong)
+    cu = _cong_dau_hut_chon
+    if cu != so and (_dau_hut_bat & PORT_DONG_CO[cu - 1]):
+        _dieu_khien_dau_hut_core(False, 0, cu)
+    _cong_dau_hut_chon = so
+    _dau_hut_da_dung |= mask        # dung_lai() se tat ca cong nay
+    _log('Dau hut: dung cong M%d' % so)
+    return True
+
+
+def _dieu_khien_dau_hut_core(bat, toc_do=100, cong=None):
+    global _dau_hut_bat, _dau_hut_da_dung
+    so, mask = _cong_dau_hut(cong)
+    _dau_hut_da_dung |= mask
+    if bat:
+        _dau_hut_bat |= mask
+    else:
+        _dau_hut_bat &= ~mask
     if DRY_RUN:
-        print('[DRY-RUN] Dau hut (M1): %s (toc do %d%%)' % ('BAT' if bat else 'TAT', toc_do if bat else 0))
+        print('[DRY-RUN] Dau hut (M%d): %s (toc do %d%%)' % (so, 'BAT' if bat else 'TAT', toc_do if bat else 0))
         return True
     if _md is not None:
         try:
             if bat:
-                _md.set_motors(PORT_M1, -int(toc_do) if DAU_HUT_DAO_CHIEU else int(toc_do))
+                _md.set_motors(mask, -int(toc_do) if DAU_HUT_DAO_CHIEU else int(toc_do))
             else:
-                _md.stop(PORT_M1)
+                _md.stop(mask)
         except Exception as e:
-            print('Loi dieu khien dau hut M1:', e)
+            print('Loi dieu khien dau hut M%d:' % so, e)
             return False
-    _log('Dau hut (M1): %s' % ('BAT' if bat else 'TAT'))
+    _log('Dau hut (M%d): %s' % (so, 'BAT' if bat else 'TAT'))
     return True
 
 
-async def dieu_khien_dau_hut(bat=True, toc_do=100):
-    """Bat hoac tat dau hut chan khong o cong M1.
+async def dieu_khien_dau_hut(bat=True, toc_do=100, cong=None):
+    """Bat hoac tat dau hut chan khong o cong da chon bang khoi_tao_dau_hut() (mac dinh M1); truyen cong=1..4 de chon cong cho rieng lenh nay.
     bat=True/1: bat dau hut (toc do 100%)
-    bat=False/0: tat dau hut (dung dong co M1, nha vat)"""
+    bat=False/0: tat dau hut (dung dong co o cong do, nha vat)
+    cong khong hop le (khong phai 1..4): bao ValueError, khong gui lenh nao."""
+    _cong_dau_hut(cong)
     if not await _dam_bao_khoi_tao():
         return False
-    return _dieu_khien_dau_hut_core(bat, toc_do)
+    return _dieu_khien_dau_hut_core(bat, toc_do, cong)
 
 
-async def hut(toc_do=100):
-    """Bat dau hut o cong M1."""
-    return await dieu_khien_dau_hut(True, toc_do)
+async def hut(toc_do=100, cong=None):
+    """Bat dau hut o cong da chon (cong = 1..4 de chon rieng)."""
+    return await dieu_khien_dau_hut(True, toc_do, cong)
 
 
-async def tha():
-    """Tat dau hut o cong M1."""
-    return await dieu_khien_dau_hut(False, 0)
+async def tha(cong=None):
+    """Tat dau hut o cong da chon (cong = 1..4 de chon rieng)."""
+    return await dieu_khien_dau_hut(False, 0, cong)
 
 
-def bat_dau_hut(toc_do=100):
+def bat_dau_hut(toc_do=100, cong=None):
     """Ham dong bo: bat dau hut ngay neu driver da san sang."""
-    return _dieu_khien_dau_hut_core(True, toc_do)
+    return _dieu_khien_dau_hut_core(True, toc_do, cong)
 
 
-def tat_dau_hut():
+def tat_dau_hut(cong=None):
     """Ham dong bo: tat dau hut ngay."""
-    return _dieu_khien_dau_hut_core(False, 0)
+    return _dieu_khien_dau_hut_core(False, 0, cong)
 
 
-def trang_thai_dau_hut():
-    """Tra ve True neu dau hut dang bat, False neu dang tat."""
-    return _trang_thai_dau_hut
+def trang_thai_dau_hut(cong=None):
+    """cong = None: True neu CO dau hut nao dang bat (M1..M4). cong = 1..4: True neu dau hut o cong do dang bat."""
+    if cong is None:
+        return _dau_hut_bat != 0
+    return (_dau_hut_bat & _cong_dau_hut(cong)[1]) != 0
 
 
 # ---------------------------------------------------------------------------------------------
@@ -673,7 +717,7 @@ def thong_tin():
     print('che do: %s' % ('DRY-RUN (khong gui lenh)' if DRY_RUN else 'THAT (gui lenh servo)'))
     print('S1 = %d, S2 = %d, S3 = %d' % (S1_now, S2_now, S3_now))
     print('phi1 = %.2f, phi2 = %.2f, r = %.2f, h = %.2f' % (phi1, phi2, r_now, h_now))
-    print('dau hut M1: %s' % ('BAT' if _trang_thai_dau_hut else 'TAT'))
+    print('dau hut (cong M%d): %s' % (_cong_dau_hut_chon, ', '.join('M%d BAT' % (i + 1) for i in range(4) if _dau_hut_bat & PORT_DONG_CO[i]) or 'TAT'))
     print('gioi han moi lan = %s do, H_TOI_THIEU = %s cm, delay = %d ms/buoc' % (TOI_DA_MOI_LAN, H_TOI_THIEU, DELAY_MS))
 
 
