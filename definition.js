@@ -459,25 +459,25 @@ Blockly.Python['unoarm_pad_button'] = function(block) {
   return ['gamepad.data[' + b + '] == 1', Blockly.Python.ORDER_NONE];
 };
 
-// --- Block: Cần điều khiển ---
+// --- Block: Đọc joystick ---
 Blockly.Blocks['unoarm_pad_stick'] = {
   init: function() {
     this.appendDummyInput()
-        .appendField("Cần")
+        .appendField("Đọc joystick")
         .appendField(new Blockly.FieldDropdown([
           ["trái", "AL"],
           ["phải", "AR"]
         ]), "STICK")
         .appendField(new Blockly.FieldDropdown([
-          ["X (-100 → 100)", "X"],
-          ["Y (-100 → 100)", "Y"],
+          ["X", "X"],
+          ["Y", "Y"],
           ["góc quay", "_DIR"],
-          ["khoảng cách kéo (0 → 100)", "_DISTANCE"]
+          ["khoảng cách kéo", "_DISTANCE"]
         ]), "DATA");
     this.setInputsInline(true);
     this.setOutput(true, "Number");
     this.setColour(PAD_COLOR);
-    this.setTooltip("Giá trị cần điều khiển: X, Y từ -100 đến 100 (về giữa là 0); góc quay (-1 khi cần ở giữa); khoảng cách kéo từ 0 đến 100.");
+    this.setTooltip("Đọc joystick: X, Y từ -100 đến 100 (về giữa là 0); khoảng cách kéo từ 0 đến 100; góc quay là mã hướng 0 đến 7 (0 lên, 1 lên-phải, 2 phải, 3 xuống-phải, 4 xuống, 5 xuống-trái, 6 trái, 7 lên-trái), -1 khi không có hướng.");
     this.setHelpUrl("");
   }
 };
