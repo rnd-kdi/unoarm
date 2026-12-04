@@ -359,3 +359,148 @@ Blockly.Python['unoarm_get_S1'] = function(block) {
   unoarmUse();
   return ['kdi_unoarm.S1_now', Blockly.Python.ORDER_ATOMIC];
 };
+
+// =====================================================================================
+// TAY CẦM ĐỘC LẬP (màu vàng KDI) — dùng được mà KHÔNG cần robot/DriveBase, không cần khối "khi nút X được nhấn".
+// Cùng sống chung được với extension ROBOTICS (AITT-VN/yolouno_extension_robotics):
+//  - tên khối khác (unoarm_pad_*), không đụng robotics_remote_control_*;
+//  - cùng biến `gamepad` và cùng khóa definitions_ (import_ble, import_robotics_gamepad, init_robotics_gamepad)
+//    với cùng nội dung => nạp chung thì Hub chỉ sinh MỘT dòng, không lặp;
+//  - khối "Bật tay cầm" chỉ tạo 2 tác vụ nền (ble.wait_for_msg, gamepad.run) khi chương trình KHÔNG có khối
+//    "robot bật chế độ gamepad" của robotics (khối đó đã tự tạo đúng 2 tác vụ này) và chỉ tạo một lần.
+// Thư viện gamepad.py, ps4_receiver.py đóng kèm giống hệt bản của robotics (như servo.py, mdv2.py, constants.py).
+// =====================================================================================
+var PAD_COLOR = "#F6B64F";
+
+function unoarmPadUse() {
+  Blockly.Python.definitions_['import_ble'] = 'from ble import *';
+  Blockly.Python.definitions_['import_robotics_gamepad'] = 'from gamepad import *';
+  Blockly.Python.definitions_['init_robotics_gamepad'] = 'gamepad = Gamepad()';
+}
+
+// Các khối ĐANG BẬT (không bị tắt) thuộc `types` trong chương trình đang ghép, xếp theo vị trí trên màn hình.
+// Không lấy được workspace thì trả về rỗng (khi đó khối "Bật tay cầm" cứ tạo tác vụ: thà thừa còn hơn thiếu).
+function unoarmPadWorkspaceBlocks(block, types) {
+  var found = [];
+  try {
+    var ws = (block && block.workspace) || Blockly.getMainWorkspace();
+    for (var i = 0; i < types.length; i++) {
+      var list = ws.getBlocksByType(types[i], true) || [];
+      for (var j = 0; j < list.length; j++) {
+        var b = list[j];
+        var bat = (typeof b.isEnabled === 'function') ? b.isEnabled() : !b.disabled;
+        if (bat) found.push(b);
+      }
+    }
+  } catch (e) { }
+  return found;
+}
+
+var PAD_BUTTONS = [
+  ["▲ Lên", "BTN_UP"],
+  ["▼ Xuống", "BTN_DOWN"],
+  ["◀ Trái", "BTN_LEFT"],
+  ["▶ Phải", "BTN_RIGHT"],
+  ["□ Vuông", "BTN_SQUARE"],
+  ["○ Tròn", "BTN_CIRCLE"],
+  ["✕ Chéo", "BTN_CROSS"],
+  ["△ Tam giác", "BTN_TRIANGLE"],
+  ["L1", "BTN_L1"],
+  ["R1", "BTN_R1"],
+  ["L2", "BTN_L2"],
+  ["R2", "BTN_R2"],
+  ["SHARE", "BTN_M1"],
+  ["OPTIONS", "BTN_M2"],
+  ["PS", "BTN_PS"],
+  ["Nhấn cần trái", "BTN_THUMBL"],
+  ["Nhấn cần phải", "BTN_THUMBR"]
+];
+
+// --- Block: Bật tay cầm ---
+Blockly.Blocks['unoarm_pad_init'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField("Bật tay cầm (app OhStem / tay cầm PS4)");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true);
+    this.setNextStatement(true);
+    this.setColour(PAD_COLOR);
+    this.setTooltip("Bật nhận lệnh từ tay cầm (app OhStem qua Bluetooth hoặc tay cầm PS4). Đặt một lần ở đầu chương trình. Không cần robot.");
+    this.setHelpUrl("");
+  }
+};
+Blockly.Python['unoarm_pad_init'] = function(block) {
+  unoarmPadUse();
+  // Đã có khối "robot bật chế độ gamepad" (robotics) thì khối đó tự tạo đủ 2 tác vụ nền: không tạo thêm.
+  if (unoarmPadWorkspaceBlocks(block, ['robotics_remote_control_init']).length > 0) return '';
+  // Nhiều khối "Bật tay cầm" thì chỉ khối đứng đầu (theo vị trí trên màn hình) tạo tác vụ.
+  var all = unoarmPadWorkspaceBlocks(block, ['unoarm_pad_init']);
+  if (all.length > 1 && all[0] !== block) return '';
+  return 'create_task(ble.wait_for_msg())\n' + 'create_task(gamepad.run())\n';
+};
+
+// --- Block: Nút đang được nhấn? ---
+Blockly.Blocks['unoarm_pad_button'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField("Nút")
+        .appendField(new Blockly.FieldDropdown(PAD_BUTTONS), "BUTTON")
+        .appendField("trên tay cầm đang được nhấn");
+    this.setInputsInline(true);
+    this.setOutput(true, "Boolean");
+    this.setColour(PAD_COLOR);
+    this.setTooltip("Đúng khi nút đang được nhấn giữ. Cần có khối Bật tay cầm ở đầu chương trình.");
+    this.setHelpUrl("");
+  }
+};
+Blockly.Python['unoarm_pad_button'] = function(block) {
+  unoarmPadUse();
+  var b = block.getFieldValue('BUTTON');
+  return ['gamepad.data[' + b + '] == 1', Blockly.Python.ORDER_NONE];
+};
+
+// --- Block: Cần điều khiển ---
+Blockly.Blocks['unoarm_pad_stick'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField("Cần")
+        .appendField(new Blockly.FieldDropdown([
+          ["trái", "AL"],
+          ["phải", "AR"]
+        ]), "STICK")
+        .appendField(new Blockly.FieldDropdown([
+          ["X (-100 → 100)", "X"],
+          ["Y (-100 → 100)", "Y"],
+          ["góc quay", "_DIR"],
+          ["khoảng cách kéo (0 → 100)", "_DISTANCE"]
+        ]), "DATA");
+    this.setInputsInline(true);
+    this.setOutput(true, "Number");
+    this.setColour(PAD_COLOR);
+    this.setTooltip("Giá trị cần điều khiển: X, Y từ -100 đến 100 (về giữa là 0); góc quay (-1 khi cần ở giữa); khoảng cách kéo từ 0 đến 100.");
+    this.setHelpUrl("");
+  }
+};
+Blockly.Python['unoarm_pad_stick'] = function(block) {
+  unoarmPadUse();
+  var s = block.getFieldValue('STICK');
+  var d = block.getFieldValue('DATA');
+  return ['gamepad.data[' + s + d + ']', Blockly.Python.ORDER_NONE];
+};
+
+// --- Block: Tay cầm đã kết nối? ---
+Blockly.Blocks['unoarm_pad_connected'] = {
+  init: function() {
+    this.appendDummyInput()
+        .appendField("Tay cầm đã kết nối");
+    this.setInputsInline(true);
+    this.setOutput(true, "Boolean");
+    this.setColour(PAD_COLOR);
+    this.setTooltip("Đúng khi app OhStem đang kết nối Bluetooth hoặc tay cầm PS4 đang kết nối.");
+    this.setHelpUrl("");
+  }
+};
+Blockly.Python['unoarm_pad_connected'] = function(block) {
+  unoarmPadUse();
+  return ['(ble.is_connected() or gamepad.ps4_connected)', Blockly.Python.ORDER_ATOMIC];
+};

@@ -70,5 +70,13 @@
     <!-- Lấy toạ độ hiện tại S3 -->
     <block type="unoarm_get_S3"></block>
 
+    <!-- Tay cầm độc lập (không cần robot): dùng chung được với extension ROBOTICS -->
+    <sep gap="30"></sep>
+    <label text="Tay cầm" web-class="blockLabelStyle"></label>
+    <block type="unoarm_pad_init"></block>
+    <block type="unoarm_pad_button"></block>
+    <block type="unoarm_pad_stick"></block>
+    <block type="unoarm_pad_connected"></block>
+
   </category>
 </xml>

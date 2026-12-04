@@ -3,7 +3,9 @@
     "description": "Thư viện điều khiển robot UnoArm v3 với ORC CONTROL HUB",
     "libs": [
         "constants.py",
+        "gamepad.py",
         "mdv2.py",
+        "ps4_receiver.py",
         "servo.py",
         "kdi_unoarm.py"
     ],
